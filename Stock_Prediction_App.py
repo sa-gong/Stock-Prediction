@@ -53,15 +53,17 @@ else:
 n_years = st.slider('예측 기간 (년):', 1, 4)
 period = n_years * 365
 
-# 3. 주가 데이터 불러오기 (2중 열 구조 자동 정리)
-def load_data(ticker):
-    data = yf.download(ticker, Start_date, today)
+# 3. 주가 데이터 불러오기 (캐싱 적용으로 로딩 속도 개선 - 1시간 유지)
+@st.cache_data(ttl=3600)
+def load_data(ticker, start_date, end_date):
+    data = yf.download(ticker, start_date, end_date)
     if isinstance(data.columns, pd.MultiIndex):
         data.columns = data.columns.get_level_values(0)
     data.reset_index(inplace=True)
     return data
 
-data = load_data(selected_stock)
+# 호출 1: 메인 종목 데이터
+data = load_data(selected_stock, Start_date, today)
 
 # 데이터가 없을 경우 안내 메시지 출력 후 중단
 if data.empty:
@@ -74,7 +76,7 @@ if data.empty:
 is_kr = selected_stock.endswith(('.KS', '.KQ'))
 fmt = lambda v: f"{v:,.0f}원" if is_kr else f"${v:,.2f}"
 
-# 현재가 및 전일 대비 등락률 계산 (이미 불러온 data 활용 - 속도 빠름)
+# 현재가 및 전일 대비 등락률 계산
 current_price = float(data['Close'].iloc[-1])
 prev_price = float(data['Close'].iloc[-2]) if len(data) >= 2 else current_price
 price_diff = current_price - prev_price
@@ -91,7 +93,7 @@ high_52w = ticker_info.get('fiftyTwoWeekHigh')
 low_52w = ticker_info.get('fiftyTwoWeekLow')
 per_val = ticker_info.get('trailingPE') or ticker_info.get('forwardPE')
 
-# 모바일/PC에서 깔끔하게 보이는 2x2 또는 4열 카드
+# 모바일/PC에서 깔끔하게 보이는 4열 카드
 st.subheader(f'핵심 지표 ({selected_stock})')
 col1, col2, col3, col4 = st.columns(4)
 
@@ -175,10 +177,10 @@ def plot_raw_data():
     fig.add_hline(y=30, line_dash="dash", line_color="#26a69a", line_width=1.2, row=3, col=1)  # 과매도 기준선 (녹색 점선)
 
     fig.update_layout(
-        height=780,  # 3단으로 늘어난 만큼 전체 높이 확장
+        height=780,
         xaxis_rangeslider_visible=False,
         xaxis2_rangeslider_visible=False,
-        xaxis3_rangeslider_visible=True,  # 맨 아래 RSI 차트 밑에만 슬라이더 1개 유지
+        xaxis3_rangeslider_visible=True,
         legend=dict(orientation="h", yanchor="bottom", y=1.04, xanchor="right", x=1)
     )
     fig.update_yaxes(title_text="주가", row=1, col=1)
@@ -296,7 +298,6 @@ st.write(f"Description: {info['description']}")
 st.divider()
 st.subheader("두 종목 수익률(%) 비교")
 
-# 비교할 종목 선택 (기본값: 현재 보고 있는 종목 vs SK하이닉스 또는 마이크론)
 # 비교할 종목 선택 (드롭다운 + 직접 입력 동시 지원)
 comp_col1, comp_col2 = st.columns(2)
 stock_keys = list(company_to_symbol.keys())
@@ -333,9 +334,9 @@ if custom_b.strip():
 else:
     ticker_b = company_to_symbol[comp_b_name]
 
-# 두 종목 데이터 불러오기 (위에서 선택한 Start_date 기준)
-df_a = load_data(ticker_a)
-df_b = load_data(ticker_b)
+# 호출 2·3: 비교 종목 데이터 불러오기 (캐싱 적용)
+df_a = load_data(ticker_a, Start_date, today)
+df_b = load_data(ticker_b, Start_date, today)
 
 if not df_a.empty and not df_b.empty:
     # 날짜 기준으로 합치기 (한·미 휴장일이 달라서 공통 거래일만 맞추는 inner join)
