@@ -1,149 +1,154 @@
 #!/usr/bin/env python
 # coding: utf-8
 
-# In[1]:
-
-
 import streamlit as st
 from datetime import date
 import yfinance as yf
+import pandas as pd
 from prophet import Prophet
 from prophet.plot import plot_plotly
 from plotly import graph_objs as go
 
-
-# In[2]:
-
-
 Start_date = "2016-01-01"
-today= date.today().strftime("%Y-%m-%d")
-today
+today = date.today().strftime("%Y-%m-%d")
 
+st.title('Stock App (한·미 주가 예측)')
 
-# In[3]:
-
-
-st.title('Stock App')
-
-
-# In[4]:
-
-
-# Define a mapping of company names to their ticker symbols
+# 1. 드롭다운 목록 정의 (맨 위 종목이 기본 선택됨)
 company_to_symbol = {
+    '삼성전자': '005930.KS',
+    'SK하이닉스': '000660.KS',
+    '삼성전기': '009150.KS',
+    '한미반도체': '042700.KS',
+    'LS일렉트릭': '010120.KS',
+    '두산에너빌리티': '034020.KS',
+    '파두': '440110.KQ',
+    '에스티아이': '039440.KQ',
+    '티에스이': '131290.KQ',
+    'Nvidia': 'NVDA',
+    'Micron': 'MU',
+    'SanDisk': 'SNDK',
     'Google': 'GOOG',
     'Apple': 'AAPL',
     'Microsoft': 'MSFT',
-    'GameStop': 'GME'
 }
 
-# Let the user select a company
-selected_company = st.selectbox('Select company for prediction', list(company_to_symbol.keys()))
+# 2. 드롭다운 + 직접 입력창 동시에 제공
+selected_company = st.selectbox('종목 선택 (드롭다운)', list(company_to_symbol.keys()))
+custom_ticker = st.text_input('직접 입력 (선택 사항 - 예: 005380.KS, TSLA)', '')
 
-# Get the ticker symbol for the selected company
-selected_stock = company_to_symbol[selected_company]
+if custom_ticker.strip():
+    selected_stock = custom_ticker.strip().upper()
+else:
+    selected_stock = company_to_symbol[selected_company]
 
-
-# In[17]:
-
-
-n_years = st.slider('Years of prediction:', 1, 4)
+n_years = st.slider('예측 기간 (년):', 1, 4)
 period = n_years * 365
 
-
-# In[8]:
-
-
-
+# 3. 주가 데이터 불러오기 (2중 열 구조 자동 정리)
 def load_data(ticker):
-    data =yf.download(ticker,Start_date,today)
+    data = yf.download(ticker, Start_date, today)
+    if isinstance(data.columns, pd.MultiIndex):
+        data.columns = data.columns.get_level_values(0)
     data.reset_index(inplace=True)
     return data
-data=load_data(selected_stock)
 
+data = load_data(selected_stock)
 
-# In[10]:
+# 데이터가 없을 경우 안내 메시지 출력 후 중단
+if data.empty:
+    st.error(f"'{selected_stock}' 종목의 데이터를 불러올 수 없습니다. 티커 코드를 확인해 주세요. (코스피: .KS / 코스닥: .KQ)")
+    st.stop()
 
-
-# Display the raw data
-st.subheader('Raw data')
+# Raw data 표시
+st.subheader(f'Raw data ({selected_stock})')
 st.write(data.tail())
-data.tail()
-
-
-# In[11]:
-
 
 def plot_raw_data():
-    fig=go.Figure()
-    fig.add_trace(go.Scatter(x=data['Date'],y=data['Open'],name="Stock_open"))
-    fig.add_trace(go.Scatter(x=data['Date'],y=data['Close'],name="Stock_close"))
-    fig.layout.update(title_text="Time Series Data",xaxis_rangeslider_visible=True)
+    fig = go.Figure()
+    fig.add_trace(go.Scatter(x=data['Date'], y=data['Open'], name="Stock_open"))
+    fig.add_trace(go.Scatter(x=data['Date'], y=data['Close'], name="Stock_close"))
+    fig.layout.update(title_text="Time Series Data", xaxis_rangeslider_visible=True)
     st.plotly_chart(fig)
 
-plot_raw_data()    
-        
+plot_raw_data()
 
-
-# In[20]:
-
-
-
-
-
-# In[15]:
-
-
-import pandas as pd
+# 4. Prophet 예측 모델 학습 (1차원 변환 적용)
 df_train = pd.DataFrame({
     "ds": pd.to_datetime(data['Date'].values.ravel()),
     "y": pd.to_numeric(data['Close'].values.ravel(), errors='coerce')
 }).dropna()
+
 m = Prophet()
 m.fit(df_train)
 
-# In[18]:
-
-
-future=m.make_future_dataframe(periods=period)
-
-
-# In[19]:
-
-
+future = m.make_future_dataframe(periods=period)
 forecast = m.predict(future)
-
-
-# In[21]:
-
 
 st.subheader('Forecast data')
 st.write(forecast.tail())
 
-
-# In[23]:
-
-
 def plot_forecast_data():
     st.write(f'Forecast plot for {n_years} years')
-    fig1 = plot_plotly(m,forecast)
+    fig1 = plot_plotly(m, forecast)
     st.plotly_chart(fig1)
 
-plot_forecast_data()    
-
-
-# In[25]:
-
+plot_forecast_data()
 
 st.write("Forecast components")
 fig2 = m.plot_components(forecast)
 st.write(fig2)
 
-
-# In[ ]:
-
-# Define a dictionary with stock information
+# 5. 종목 정보 사전 정의
 stock_info = {
+    '005930.KS': {
+        'name': '삼성전자 (Samsung Electronics)',
+        'description': '글로벌 메모리 반도체(DRAM, NAND, HBM) 및 스마트폰·가전 기업입니다.'
+    },
+    '000660.KS': {
+        'name': 'SK하이닉스 (SK hynix)',
+        'description': 'HBM 및 DRAM·NAND 플래시 중심의 글로벌 메모리 반도체 기업입니다.'
+    },
+    '009150.KS': {
+        'name': '삼성전기 (Samsung Electro-Mechanics)',
+        'description': 'MLCC, 반도체 패키지기판(FC-BGA), 카메라 모듈 등 전자부품 전문 기업입니다.'
+    },
+    '042700.KS': {
+        'name': '한미반도체 (HANMI Semiconductor)',
+        'description': 'HBM 제조용 TC 본더 등 글로벌 반도체 후공정 핵심 장비 기업입니다.'
+    },
+    '010120.KS': {
+        'name': 'LS일렉트릭 (LS ELECTRIC)',
+        'description': '전력기기, 초고압 변압기, 배전반 및 자동화 솔루션을 공급하는 전력 인프라 기업입니다.'
+    },
+    '034020.KS': {
+        'name': '두산에너빌리티 (Doosan Enerbility)',
+        'description': '원자력(SMR 포함), 가스터빈, 신재생에너지 발전 설비 전문 기업입니다.'
+    },
+    '440110.KQ': {
+        'name': '파두 (FADU)',
+        'description': '데이터센터용 SSD 컨트롤러 및 반도체 팹리스 기업입니다.'
+    },
+    '039440.KQ': {
+        'name': '에스티아이 (STI)',
+        'description': '반도체·디스플레이용 화학약품 중앙공급장치(CCSS) 및 장비 기업입니다.'
+    },
+    '131290.KQ': {
+        'name': '티에스이 (TSE)',
+        'description': '반도체 검사용 프로브카드, 인터페이스 보드, 소켓 전문 기업입니다.'
+    },
+    'NVDA': {
+        'name': 'NVIDIA Corporation',
+        'description': 'AI 및 데이터센터용 GPU, 반도체 플랫폼을 설계하는 글로벌 기업입니다.'
+    },
+    'MU': {
+        'name': 'Micron Technology',
+        'description': 'DRAM, NAND, HBM 등 메모리 및 스토리지 솔루션을 공급하는 미국 반도체 기업입니다.'
+    },
+    'SNDK': {
+        'name': 'SanDisk Corporation',
+        'description': 'NAND 플래시 기반 스토리지 및 SSD 솔루션을 제공하는 기업입니다.'
+    },
     'GOOG': {
         'name': 'Alphabet Inc. (Google)',
         'description': 'Alphabet Inc. is a multinational conglomerate that owns Google, YouTube, and more.'
@@ -155,24 +160,24 @@ stock_info = {
     'MSFT': {
         'name': 'Microsoft Corporation',
         'description': 'Microsoft Corporation is a technology company known for its Windows operating system.'
-    },
-    'GME': {
-        'name': 'GameStop Corp.',
-        'description': 'GameStop Corp. is a video game and consumer electronics retailer.'
     }
 }
 
-# Display stock information
+# 6. 직접 입력한 종목도 KeyError 없이 안전하게 출력
+info = stock_info.get(selected_stock, {
+    'name': selected_stock,
+    'description': '직접 입력한 종목입니다. (별도 설명 미등록)'
+})
+
 st.subheader('Stock Information')
-st.write(f"Name: {stock_info[selected_stock]['name']}")
+st.write(f"Name: {info['name']}")
 st.write(f"Symbol: {selected_stock}")
-st.write(f"Description: {stock_info[selected_stock]['description']}")
+st.write(f"Description: {info['description']}")
 
-# Provide user instructions
+# 사용 안내
 st.subheader('Instructions')
-st.write("1. Select a company from the dropdown list to view stock data and forecasts.")
-st.write("2. View the forecasted stock prices for the selected number of years.")
-st.write("3. Discover the stock's name, symbol, and a brief description.")
-
+st.write("1. 드롭다운에서 한국/미국 종목을 선택하거나, 직접 입력칸에 티커를 입력하세요.")
+st.write("2. 슬라이더를 조절해 향후 1~4년의 예상 주가 추세를 확인할 수 있습니다.")
+st.write("3. 한국 주식 직접 입력 시 코스피는 '.KS', 코스닥은 '.KQ'를 붙여야 합니다.")
 
 
