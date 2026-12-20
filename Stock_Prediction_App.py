@@ -94,12 +94,12 @@ plot_raw_data()
 # In[15]:
 
 
-df_train = data[['Date', 'Close']].copy()
-df_train = df_train.rename(columns={"Date": "ds", "Close": "y"})
-df_train['y'] = df_train['y'].squeeze()
+df_train = pd.DataFrame({
+    "ds": pd.to_datetime(data['Date'].values.ravel()),
+    "y": pd.to_numeric(data['Close'].values.ravel(), errors='coerce')
+}).dropna()
 m = Prophet()
 m.fit(df_train)
-
 
 # In[18]:
 
