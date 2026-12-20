@@ -9,7 +9,14 @@ from prophet import Prophet
 from prophet.plot import plot_plotly
 from plotly import graph_objs as go
 
-Start_date = "2016-01-01"
+# 학습 시작일 선택 버튼 (장기 / 중기 / 최근 사이클 비교)
+start_options = {
+    '2016년부터 (장기 10년+)': '2016-01-01',
+    '2021년부터 (중기 5년+)': '2021-01-01',
+    '2023년부터 (최근 AI·반도체 사이클)': '2023-01-01'
+}
+selected_period = st.radio('학습 기간(시작일) 선택:', list(start_options.keys()), horizontal=True)
+Start_date = start_options[selected_period]
 today = date.today().strftime("%Y-%m-%d")
 
 st.title('Stock App (한·미 주가 예측)')
