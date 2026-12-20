@@ -290,6 +290,84 @@ st.write(f"Name: {info['name']}")
 st.write(f"Symbol: {selected_stock}")
 st.write(f"Description: {info['description']}")
 
+# ------------------------------------------------------------------
+# 7. 두 종목 수익률(%) 비교 차트 (상대 강도)
+# ------------------------------------------------------------------
+st.divider()
+st.subheader("두 종목 수익률(%) 비교")
+
+# 비교할 종목 선택 (기본값: 현재 보고 있는 종목 vs SK하이닉스 또는 마이크론)
+comp_col1, comp_col2 = st.columns(2)
+stock_keys = list(company_to_symbol.keys())
+
+with comp_col1:
+    comp_a_name = st.selectbox("비교 종목 A", stock_keys, index=stock_keys.index(selected_company) if selected_company in stock_keys else 0, key="comp_a")
+with comp_col2:
+    default_b = stock_keys.index('SK하이닉스') if comp_a_name != 'SK하이닉스' and 'SK하이닉스' in stock_keys else stock_keys.index('Micron')
+    comp_b_name = st.selectbox("비교 종목 B", stock_keys, index=default_b, key="comp_b")
+
+ticker_a = company_to_symbol[comp_a_name]
+ticker_b = company_to_symbol[comp_b_name]
+
+# 두 종목 데이터 불러오기 (위에서 선택한 Start_date 기준)
+df_a = load_data(ticker_a)
+df_b = load_data(ticker_b)
+
+if not df_a.empty and not df_b.empty:
+    # 날짜 기준으로 합치기 (한·미 휴장일이 달라서 공통 거래일만 맞추는 inner join)
+    merged = pd.merge(
+        df_a[['Date', 'Close']].rename(columns={'Close': 'Close_A'}),
+        df_b[['Date', 'Close']].rename(columns={'Close': 'Close_B'}),
+        on='Date',
+        how='inner'
+    )
+
+    if not merged.empty:
+        # 시작일 종가를 0% 기준으로 누적 수익률(%) 계산
+        merged['Return_A'] = (merged['Close_A'] / merged['Close_A'].iloc[0] - 1) * 100
+        merged['Return_B'] = (merged['Close_B'] / merged['Close_B'].iloc[0] - 1) * 100
+
+        # 최종 수익률 요약 카드
+        final_a = merged['Return_A'].iloc[-1]
+        final_b = merged['Return_B'].iloc[-1]
+        diff_ab = final_a - final_b
+
+        m1, m2, m3 = st.columns(3)
+        with m1:
+            st.metric(f"{comp_a_name} 누적 수익률", f"{final_a:+.1f}%")
+        with m2:
+            st.metric(f"{comp_b_name} 누적 수익률", f"{final_b:+.1f}%")
+        with m3:
+            leader = comp_a_name if diff_ab >= 0 else comp_b_name
+            st.metric("수익률 우위", leader, f"{abs(diff_ab):.1f}%p 차이")
+
+        # 비교 그래프 그리기
+        fig_comp = go.Figure()
+        fig_comp.add_trace(go.Scatter(
+            x=merged['Date'], y=merged['Return_A'],
+            name=f"{comp_a_name} ({final_a:+.1f}%)",
+            line=dict(color='#26a69a', width=2)
+        ))
+        fig_comp.add_trace(go.Scatter(
+            x=merged['Date'], y=merged['Return_B'],
+            name=f"{comp_b_name} ({final_b:+.1f}%)",
+            line=dict(color='#ff7f0e', width=2)
+        ))
+        fig_comp.add_hline(y=0, line_dash="dash", line_color="gray", line_width=1)
+
+        fig_comp.update_layout(
+            title_text=f"{comp_a_name} vs {comp_b_name} 수익률(%) 비교 ({Start_date} ~ 현재)",
+            yaxis_title="누적 수익률 (%)",
+            height=450,
+            legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1)
+        )
+        st.plotly_chart(fig_comp)
+    else:
+        st.warning("두 종목의 공통 거래일 데이터가 없습니다.")
+else:
+    st.warning("비교할 종목 데이터를 불러올 수 없습니다.")
+# ------------------------------------------------------------------
+
 # 사용 안내
 st.subheader('Instructions')
 st.write("1. 드롭다운에서 한국/미국 종목을 선택하거나, 직접 입력칸에 티커를 입력하세요.")
