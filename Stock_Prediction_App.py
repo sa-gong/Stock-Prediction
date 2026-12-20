@@ -72,12 +72,7 @@ if data.empty:
 st.subheader(f'Raw data ({selected_stock})')
 st.write(data.tail())
 
-# 이동평균선 계산 (종가 기준)
-data['MA20'] = data['Close'].rolling(window=20).mean()
-data['MA60'] = data['Close'].rolling(window=60).mean()
-data['MA120'] = data['Close'].rolling(window=120).mean()
-
-# 이동평균선 계산 (종가 기준: 한·미 표준 20·50·120·200일선)
+# 이동평균선 계산 (종가 기준: 한·미 표준 20·50·120·200일선 + 거래량 20일선)
 data['MA20'] = data['Close'].rolling(window=20).mean()    # 한국 단기(1개월)
 data['MA50'] = data['Close'].rolling(window=50).mean()    # 미국 중기(수급)
 data['MA120'] = data['Close'].rolling(window=120).mean()  # 한국 장기(6개월)
@@ -91,7 +86,7 @@ def plot_raw_data():
         shared_xaxes=True,
         vertical_spacing=0.05,
         row_heights=[0.7, 0.3],
-        subplot_titles=("주가 및 이동평균선 (20·50·120·200일)", "거래량 (Volume)")
+        subplot_titles=("주가 및 이동평균선 (20·50·120·200일)", "거래량 및 20일 평균선")
     )
 
     # [위쪽 차트] 종가 및 이동평균선
@@ -101,17 +96,16 @@ def plot_raw_data():
     fig.add_trace(go.Scatter(x=data['Date'], y=data['MA120'], name="120일선", line=dict(color='#d62728', width=1.3)), row=1, col=1)
     fig.add_trace(go.Scatter(x=data['Date'], y=data['MA200'], name="200일선", line=dict(color='#9467bd', width=1.5)), row=1, col=1)
 
-    # [아래쪽 차트] 거래량 막대그래프 (상승일 빨강 / 하락일 청록)
-    colors = ['#ef5350' if close >= open_ else '#26a69a' for close, open_ in zip(data['Close'], data['Open'])]
+    # [아래쪽 차트] 거래량 막대그래프 (미국식: 상승=녹색 / 하락=빨강)
+    colors = ['#26a69a' if close >= open_ else '#ef5350' for close, open_ in zip(data['Close'], data['Open'])]
     fig.add_trace(go.Bar(x=data['Date'], y=data['Volume'], name="거래량", marker_color=colors, showlegend=False), row=2, col=1)
-    # 20일 거래량 평균선 추가 (얇은 주황색 실선)
-    fig.add_trace(go.Scatter(x=data['Date'], y=data['Vol_MA20'], name="거래량 20일선", line=dict(color='#ffa726', width=1.2)), row=2, col=1)
-    
+
+    # 20일 거래량 평균선 (선명한 하늘색 실선)
+    fig.add_trace(go.Scatter(x=data['Date'], y=data['Vol_MA20'], name="거래량 20일선", line=dict(color='#00e5ff', width=1.8)), row=2, col=1)
+
     fig.update_layout(
         height=600,
-        xaxis_rangeslider_visible=False,# 20일 거래량 평균선 (선명한 하늘색 실선)
-    fig.add_trace(go.Scatter(x=data['Date'], y=data['Vol_MA20'], name="거래량 20일선", line=dict(color='#00e5ff', width=1.8)), row=2, col=1)
-        
+        xaxis_rangeslider_visible=False,
         xaxis2_rangeslider_visible=True,
         legend=dict(orientation="h", yanchor="bottom", y=1.05, xanchor="right", x=1)
     )
