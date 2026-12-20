@@ -6,7 +6,7 @@ from datetime import date
 import yfinance as yf
 import pandas as pd
 from prophet import Prophet
-from prophet.plot import plot_plotly
+from plotly import graph_objs as go
 from plotly.subplots import make_subplots
 
 # 학습 시작일 선택 버튼 (장기 / 중기 / 최근 사이클 비교)
@@ -83,7 +83,7 @@ data['MA120'] = data['Close'].rolling(window=120).mean()  # 한국 장기(6개�
 data['MA200'] = data['Close'].rolling(window=200).mean()  # 미국 장기(1년)
 
 def plot_raw_data():
-    # 2단 차트 생성 (위: 주가+이평선 70%, 아래: 거래량 30%, X축 날짜 공유)
+    # 2단 차트 생성 (위: 주가+이평선 70%, 아래: 거래량 30%)
     fig = make_subplots(
         rows=2, cols=1,
         shared_xaxes=True,
@@ -99,11 +99,10 @@ def plot_raw_data():
     fig.add_trace(go.Scatter(x=data['Date'], y=data['MA120'], name="120일선", line=dict(color='#d62728', width=1.3)), row=1, col=1)
     fig.add_trace(go.Scatter(x=data['Date'], y=data['MA200'], name="200일선", line=dict(color='#9467bd', width=1.5)), row=1, col=1)
 
-    # [아래쪽 차트] 거래량 막대그래프 (상승일 빨강 / 하락일 파랑 - 한국 증시 기준)
+    # [아래쪽 차트] 거래량 막대그래프 (상승일 빨강 / 하락일 청록)
     colors = ['#ef5350' if close >= open_ else '#26a69a' for close, open_ in zip(data['Close'], data['Open'])]
     fig.add_trace(go.Bar(x=data['Date'], y=data['Volume'], name="거래량", marker_color=colors, showlegend=False), row=2, col=1)
 
-    # 레이아웃 정리 (모바일에서 보기 편하게 작은 하단 슬라이더 제거)
     fig.update_layout(
         height=600,
         xaxis_rangeslider_visible=False,
