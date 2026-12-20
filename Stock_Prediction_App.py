@@ -71,11 +71,27 @@ if data.empty:
 st.subheader(f'Raw data ({selected_stock})')
 st.write(data.tail())
 
+# 이동평균선 계산 (종가 기준)
+data['MA20'] = data['Close'].rolling(window=20).mean()
+data['MA60'] = data['Close'].rolling(window=60).mean()
+data['MA120'] = data['Close'].rolling(window=120).mean()
+
 def plot_raw_data():
     fig = go.Figure()
-    fig.add_trace(go.Scatter(x=data['Date'], y=data['Open'], name="Stock_open"))
-    fig.add_trace(go.Scatter(x=data['Date'], y=data['Close'], name="Stock_close"))
-    fig.layout.update(title_text="Time Series Data", xaxis_rangeslider_visible=True)
+    
+    # 기존 종가선
+    fig.add_trace(go.Scatter(x=data['Date'], y=data['Close'], name="종가(Close)", line=dict(color='#1f77b4', width=1.5)))
+    
+    # 이동평균선 추가
+    fig.add_trace(go.Scatter(x=data['Date'], y=data['MA20'], name="20일선 (단기)", line=dict(color='#ff7f0e', width=1.2)))
+    fig.add_trace(go.Scatter(x=data['Date'], y=data['MA60'], name="60일선 (수급)", line=dict(color='#2ca02c', width=1.2)))
+    fig.add_trace(go.Scatter(x=data['Date'], y=data['MA120'], name="120일선 (경기)", line=dict(color='#d62728', width=1.5)))
+    
+    fig.layout.update(
+        title_text="주가 및 이동평균선 (20·60·120일)",
+        xaxis_rangeslider_visible=True,
+        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1)
+    )
     st.plotly_chart(fig)
 
 plot_raw_data()
