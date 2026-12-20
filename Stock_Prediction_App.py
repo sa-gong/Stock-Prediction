@@ -72,45 +72,63 @@ if data.empty:
 st.subheader(f'Raw data ({selected_stock})')
 st.write(data.tail())
 
-# 이동평균선 계산 (종가 기준: 한·미 표준 20·50·120·200일선 + 거래량 20일선)
+# 이동평균선 및 거래량 20일선 계산
 data['MA20'] = data['Close'].rolling(window=20).mean()    # 한국 단기(1개월)
 data['MA50'] = data['Close'].rolling(window=50).mean()    # 미국 중기(수급)
 data['MA120'] = data['Close'].rolling(window=120).mean()  # 한국 장기(6개월)
 data['MA200'] = data['Close'].rolling(window=200).mean()  # 미국 장기(1년)
 data['Vol_MA20'] = data['Volume'].rolling(window=20).mean()
 
+# RSI(14일) 계산 (와일더 평활 이동평균 - 트레이딩뷰/증권사 표준 방식)
+delta = data['Close'].diff()
+gain = delta.clip(lower=0)
+loss = -delta.clip(upper=0)
+avg_gain = gain.ewm(com=13, min_periods=14).mean()
+avg_loss = loss.ewm(com=13, min_periods=14).mean()
+rs = avg_gain / avg_loss
+data['RSI14'] = 100 - (100 / (1 + rs))
+
 def plot_raw_data():
-    # 2단 차트 생성 (위: 주가+이평선 70%, 아래: 거래량 30%)
+    # 3단 차트 생성 (위: 주가 55%, 중간: 거래량 22%, 아래: RSI 23%)
     fig = make_subplots(
-        rows=2, cols=1,
+        rows=3, cols=1,
         shared_xaxes=True,
         vertical_spacing=0.05,
-        row_heights=[0.7, 0.3],
-        subplot_titles=("주가 및 이동평균선 (20·50·120·200일)", "거래량 및 20일 평균선")
+        row_heights=[0.55, 0.22, 0.23],
+        subplot_titles=(
+            "주가 및 이동평균선 (20·50·120·200일)",
+            "거래량 및 20일 평균선",
+            "RSI (14일) - 과매수(70) / 과매도(30)"
+        )
     )
 
-    # [위쪽 차트] 종가 및 이동평균선
+    # [1단: 위쪽] 종가 및 주가 이동평균선
     fig.add_trace(go.Scatter(x=data['Date'], y=data['Close'], name="종가(Close)", line=dict(color='#1f77b4', width=1.5)), row=1, col=1)
     fig.add_trace(go.Scatter(x=data['Date'], y=data['MA20'], name="20일선", line=dict(color='#ff7f0e', width=1.2)), row=1, col=1)
     fig.add_trace(go.Scatter(x=data['Date'], y=data['MA50'], name="50일선", line=dict(color='#2ca02c', width=1.2)), row=1, col=1)
     fig.add_trace(go.Scatter(x=data['Date'], y=data['MA120'], name="120일선", line=dict(color='#d62728', width=1.3)), row=1, col=1)
     fig.add_trace(go.Scatter(x=data['Date'], y=data['MA200'], name="200일선", line=dict(color='#9467bd', width=1.5)), row=1, col=1)
 
-    # [아래쪽 차트] 거래량 막대그래프 (미국식: 상승=녹색 / 하락=빨강)
+    # [2단: 중간] 거래량 막대그래프 (미국식: 상승=녹색 / 하락=빨강) + 하늘색 20일 평균선
     colors = ['#26a69a' if close >= open_ else '#ef5350' for close, open_ in zip(data['Close'], data['Open'])]
     fig.add_trace(go.Bar(x=data['Date'], y=data['Volume'], name="거래량", marker_color=colors, showlegend=False), row=2, col=1)
-
-    # 20일 거래량 평균선 (선명한 하늘색 실선)
     fig.add_trace(go.Scatter(x=data['Date'], y=data['Vol_MA20'], name="거래량 20일선", line=dict(color='#00e5ff', width=1.8)), row=2, col=1)
 
+    # [3단: 아래쪽] RSI (14일) 선 및 과매수(70)/과매도(30) 기준선
+    fig.add_trace(go.Scatter(x=data['Date'], y=data['RSI14'], name="RSI(14)", line=dict(color='#ab47bc', width=1.6)), row=3, col=1)
+    fig.add_hline(y=70, line_dash="dash", line_color="#ef5350", line_width=1.2, row=3, col=1)  # 과매수 기준선 (빨강 점선)
+    fig.add_hline(y=30, line_dash="dash", line_color="#26a69a", line_width=1.2, row=3, col=1)  # 과매도 기준선 (녹색 점선)
+
     fig.update_layout(
-        height=600,
+        height=780,  # 3단으로 늘어난 만큼 전체 높이 확장
         xaxis_rangeslider_visible=False,
-        xaxis2_rangeslider_visible=True,
-        legend=dict(orientation="h", yanchor="bottom", y=1.05, xanchor="right", x=1)
+        xaxis2_rangeslider_visible=False,
+        xaxis3_rangeslider_visible=True,  # 맨 아래 RSI 차트 밑에만 슬라이더 1개 유지
+        legend=dict(orientation="h", yanchor="bottom", y=1.04, xanchor="right", x=1)
     )
     fig.update_yaxes(title_text="주가", row=1, col=1)
     fig.update_yaxes(title_text="거래량", row=2, col=1)
+    fig.update_yaxes(title_text="RSI", range=[0, 100], row=3, col=1)
 
     st.plotly_chart(fig)
 
