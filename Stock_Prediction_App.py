@@ -7,7 +7,7 @@ import yfinance as yf
 import pandas as pd
 from prophet import Prophet
 from prophet.plot import plot_plotly
-from plotly import graph_objs as go
+from plotly.subplots import make_subplots
 
 # 학습 시작일 선택 버튼 (장기 / 중기 / 최근 사이클 비교)
 start_options = {
@@ -83,22 +83,36 @@ data['MA120'] = data['Close'].rolling(window=120).mean()  # 한국 장기(6개�
 data['MA200'] = data['Close'].rolling(window=200).mean()  # 미국 장기(1년)
 
 def plot_raw_data():
-    fig = go.Figure()
-    
-    # 기존 종가선
-    fig.add_trace(go.Scatter(x=data['Date'], y=data['Close'], name="종가(Close)", line=dict(color='#1f77b4', width=1.5)))
-    
-    # 이동평균선 추가
-    fig.add_trace(go.Scatter(x=data['Date'], y=data['MA20'], name="20일선", line=dict(color='#ff7f0e', width=1.2)))
-    fig.add_trace(go.Scatter(x=data['Date'], y=data['MA50'], name="50일선", line=dict(color='#2ca02c', width=1.2)))
-    fig.add_trace(go.Scatter(x=data['Date'], y=data['MA120'], name="120일선", line=dict(color='#d62728', width=1.3)))
-    fig.add_trace(go.Scatter(x=data['Date'], y=data['MA200'], name="200일선", line=dict(color='#9467bd', width=1.5)))
-    
-    fig.layout.update(
-        title_text="주가 및 이동평균선 (20·50·120·200일)",
-        xaxis_rangeslider_visible=True,
-        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1)
+    # 2단 차트 생성 (위: 주가+이평선 70%, 아래: 거래량 30%, X축 날짜 공유)
+    fig = make_subplots(
+        rows=2, cols=1,
+        shared_xaxes=True,
+        vertical_spacing=0.05,
+        row_heights=[0.7, 0.3],
+        subplot_titles=("주가 및 이동평균선 (20·50·120·200일)", "거래량 (Volume)")
     )
+
+    # [위쪽 차트] 종가 및 이동평균선
+    fig.add_trace(go.Scatter(x=data['Date'], y=data['Close'], name="종가(Close)", line=dict(color='#1f77b4', width=1.5)), row=1, col=1)
+    fig.add_trace(go.Scatter(x=data['Date'], y=data['MA20'], name="20일선", line=dict(color='#ff7f0e', width=1.2)), row=1, col=1)
+    fig.add_trace(go.Scatter(x=data['Date'], y=data['MA50'], name="50일선", line=dict(color='#2ca02c', width=1.2)), row=1, col=1)
+    fig.add_trace(go.Scatter(x=data['Date'], y=data['MA120'], name="120일선", line=dict(color='#d62728', width=1.3)), row=1, col=1)
+    fig.add_trace(go.Scatter(x=data['Date'], y=data['MA200'], name="200일선", line=dict(color='#9467bd', width=1.5)), row=1, col=1)
+
+    # [아래쪽 차트] 거래량 막대그래프 (상승일 빨강 / 하락일 파랑 - 한국 증시 기준)
+    colors = ['#ef5350' if close >= open_ else '#26a69a' for close, open_ in zip(data['Close'], data['Open'])]
+    fig.add_trace(go.Bar(x=data['Date'], y=data['Volume'], name="거래량", marker_color=colors, showlegend=False), row=2, col=1)
+
+    # 레이아웃 정리 (모바일에서 보기 편하게 작은 하단 슬라이더 제거)
+    fig.update_layout(
+        height=600,
+        xaxis_rangeslider_visible=False,
+        xaxis2_rangeslider_visible=True,
+        legend=dict(orientation="h", yanchor="bottom", y=1.05, xanchor="right", x=1)
+    )
+    fig.update_yaxes(title_text="주가", row=1, col=1)
+    fig.update_yaxes(title_text="거래량", row=2, col=1)
+
     st.plotly_chart(fig)
 
 plot_raw_data()
