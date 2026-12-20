@@ -88,13 +88,14 @@ plot_raw_data()
 # In[20]:
 
 
-df_train['y'] = df_train['y'].squeeze()
+
 
 
 # In[15]:
 
 
 m =Prophet()
+df_train['y'] = df_train['y'].squeeze()
 m.fit(df_train)
 
 
