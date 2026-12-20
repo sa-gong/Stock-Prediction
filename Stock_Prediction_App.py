@@ -94,6 +94,7 @@ plot_raw_data()
 # In[15]:
 
 
+import pandas as pd
 df_train = pd.DataFrame({
     "ds": pd.to_datetime(data['Date'].values.ravel()),
     "y": pd.to_numeric(data['Close'].values.ravel(), errors='coerce')
