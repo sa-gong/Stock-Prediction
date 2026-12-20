@@ -76,6 +76,12 @@ data['MA20'] = data['Close'].rolling(window=20).mean()
 data['MA60'] = data['Close'].rolling(window=60).mean()
 data['MA120'] = data['Close'].rolling(window=120).mean()
 
+# 이동평균선 계산 (종가 기준: 한·미 표준 20·50·120·200일선)
+data['MA20'] = data['Close'].rolling(window=20).mean()    # 한국 단기(1개월)
+data['MA50'] = data['Close'].rolling(window=50).mean()    # 미국 중기(수급)
+data['MA120'] = data['Close'].rolling(window=120).mean()  # 한국 장기(6개월)
+data['MA200'] = data['Close'].rolling(window=200).mean()  # 미국 장기(1년)
+
 def plot_raw_data():
     fig = go.Figure()
     
@@ -83,12 +89,13 @@ def plot_raw_data():
     fig.add_trace(go.Scatter(x=data['Date'], y=data['Close'], name="종가(Close)", line=dict(color='#1f77b4', width=1.5)))
     
     # 이동평균선 추가
-    fig.add_trace(go.Scatter(x=data['Date'], y=data['MA20'], name="20일선 (단기)", line=dict(color='#ff7f0e', width=1.2)))
-    fig.add_trace(go.Scatter(x=data['Date'], y=data['MA60'], name="60일선 (수급)", line=dict(color='#2ca02c', width=1.2)))
-    fig.add_trace(go.Scatter(x=data['Date'], y=data['MA120'], name="120일선 (경기)", line=dict(color='#d62728', width=1.5)))
+    fig.add_trace(go.Scatter(x=data['Date'], y=data['MA20'], name="20일선", line=dict(color='#ff7f0e', width=1.2)))
+    fig.add_trace(go.Scatter(x=data['Date'], y=data['MA50'], name="50일선", line=dict(color='#2ca02c', width=1.2)))
+    fig.add_trace(go.Scatter(x=data['Date'], y=data['MA120'], name="120일선", line=dict(color='#d62728', width=1.3)))
+    fig.add_trace(go.Scatter(x=data['Date'], y=data['MA200'], name="200일선", line=dict(color='#9467bd', width=1.5)))
     
     fig.layout.update(
-        title_text="주가 및 이동평균선 (20·60·120일)",
+        title_text="주가 및 이동평균선 (20·50·120·200일)",
         xaxis_rangeslider_visible=True,
         legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1)
     )
