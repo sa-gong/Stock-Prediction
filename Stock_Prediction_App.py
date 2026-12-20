@@ -68,6 +68,61 @@ if data.empty:
     st.error(f"'{selected_stock}' 종목의 데이터를 불러올 수 없습니다. 티커 코드를 확인해 주세요. (코스피: .KS / 코스닥: .KQ)")
     st.stop()
 
+# ------------------------------------------------------------------
+# 핵심 지표 요약 카드 (현재가, 등락률, 52주 최고/최저가, PER)
+# ------------------------------------------------------------------
+is_kr = selected_stock.endswith(('.KS', '.KQ'))
+fmt = lambda v: f"{v:,.0f}원" if is_kr else f"${v:,.2f}"
+
+# 현재가 및 전일 대비 등락률 계산 (이미 불러온 data 활용 - 속도 빠름)
+current_price = float(data['Close'].iloc[-1])
+prev_price = float(data['Close'].iloc[-2]) if len(data) >= 2 else current_price
+price_diff = current_price - prev_price
+pct_change = (price_diff / prev_price * 100) if prev_price else 0.0
+
+# 52주 최고/최저가 및 PER (yfinance Ticker.info)
+ticker_info = {}
+try:
+    ticker_info = yf.Ticker(selected_stock).info
+except Exception:
+    pass
+
+high_52w = ticker_info.get('fiftyTwoWeekHigh')
+low_52w = ticker_info.get('fiftyTwoWeekLow')
+per_val = ticker_info.get('trailingPE') or ticker_info.get('forwardPE')
+
+# 모바일/PC에서 깔끔하게 보이는 2x2 또는 4열 카드
+st.subheader(f'핵심 지표 ({selected_stock})')
+col1, col2, col3, col4 = st.columns(4)
+
+with col1:
+    st.metric(
+        label="현재가 (최근 종가)",
+        value=fmt(current_price),
+        delta=f"{price_diff:+,.0f}원 ({pct_change:+.2f}%)" if is_kr else f"{price_diff:+,.2f}$ ({pct_change:+.2f}%)"
+    )
+
+with col2:
+    if high_52w:
+        from_high = (current_price - high_52w) / high_52w * 100
+        st.metric(label="52주 최고가", value=fmt(high_52w), delta=f"고점 대비 {from_high:.1f}%")
+    else:
+        st.metric(label="52주 최고가", value="-")
+
+with col3:
+    if low_52w:
+        from_low = (current_price - low_52w) / low_52w * 100
+        st.metric(label="52주 최저가", value=fmt(low_52w), delta=f"저점 대비 {from_low:+.1f}%")
+    else:
+        st.metric(label="52주 최저가", value="-")
+
+with col4:
+    st.metric(
+        label="PER (Trailing/Fwd)",
+        value=f"{per_val:.2f}배" if isinstance(per_val, (int, float)) else "-"
+    )
+# ------------------------------------------------------------------
+
 # Raw data 표시
 st.subheader(f'Raw data ({selected_stock})')
 st.write(data.tail())
