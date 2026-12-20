@@ -88,8 +88,7 @@ plot_raw_data()
 # In[20]:
 
 
-df_train =data[['Date','Close']]
-df_train =df_train.rename(columns={"Date":"ds","Close":"y"})
+df_train['y'] = df_train['y'].squeeze()
 
 
 # In[15]:
