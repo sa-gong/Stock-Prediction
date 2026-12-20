@@ -94,8 +94,10 @@ plot_raw_data()
 # In[15]:
 
 
-m =Prophet()
+df_train = data[['Date', 'Close']].copy()
+df_train = df_train.rename(columns={"Date": "ds", "Close": "y"})
 df_train['y'] = df_train['y'].squeeze()
+m = Prophet()
 m.fit(df_train)
 
 
