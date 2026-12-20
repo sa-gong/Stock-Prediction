@@ -82,6 +82,7 @@ data['MA20'] = data['Close'].rolling(window=20).mean()    # 한국 단기(1개�
 data['MA50'] = data['Close'].rolling(window=50).mean()    # 미국 중기(수급)
 data['MA120'] = data['Close'].rolling(window=120).mean()  # 한국 장기(6개월)
 data['MA200'] = data['Close'].rolling(window=200).mean()  # 미국 장기(1년)
+data['Vol_MA20'] = data['Volume'].rolling(window=20).mean()
 
 def plot_raw_data():
     # 2단 차트 생성 (위: 주가+이평선 70%, 아래: 거래량 30%)
@@ -103,7 +104,9 @@ def plot_raw_data():
     # [아래쪽 차트] 거래량 막대그래프 (상승일 빨강 / 하락일 청록)
     colors = ['#ef5350' if close >= open_ else '#26a69a' for close, open_ in zip(data['Close'], data['Open'])]
     fig.add_trace(go.Bar(x=data['Date'], y=data['Volume'], name="거래량", marker_color=colors, showlegend=False), row=2, col=1)
-
+    # 20일 거래량 평균선 추가 (얇은 주황색 실선)
+    fig.add_trace(go.Scatter(x=data['Date'], y=data['Vol_MA20'], name="거래량 20일선", line=dict(color='#ffa726', width=1.2)), row=2, col=1)
+    
     fig.update_layout(
         height=600,
         xaxis_rangeslider_visible=False,
