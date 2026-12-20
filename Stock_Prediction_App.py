@@ -109,7 +109,9 @@ def plot_raw_data():
     
     fig.update_layout(
         height=600,
-        xaxis_rangeslider_visible=False,
+        xaxis_rangeslider_visible=False,# 20일 거래량 평균선 (선명한 하늘색 실선)
+    fig.add_trace(go.Scatter(x=data['Date'], y=data['Vol_MA20'], name="거래량 20일선", line=dict(color='#00e5ff', width=1.8)), row=2, col=1)
+        
         xaxis2_rangeslider_visible=True,
         legend=dict(orientation="h", yanchor="bottom", y=1.05, xanchor="right", x=1)
     )
