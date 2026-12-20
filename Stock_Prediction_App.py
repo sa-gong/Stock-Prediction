@@ -297,17 +297,41 @@ st.divider()
 st.subheader("두 종목 수익률(%) 비교")
 
 # 비교할 종목 선택 (기본값: 현재 보고 있는 종목 vs SK하이닉스 또는 마이크론)
+# 비교할 종목 선택 (드롭다운 + 직접 입력 동시 지원)
 comp_col1, comp_col2 = st.columns(2)
 stock_keys = list(company_to_symbol.keys())
 
 with comp_col1:
-    comp_a_name = st.selectbox("비교 종목 A", stock_keys, index=stock_keys.index(selected_company) if selected_company in stock_keys else 0, key="comp_a")
+    comp_a_name = st.selectbox(
+        "비교 종목 A (드롭다운)",
+        stock_keys,
+        index=stock_keys.index(selected_company) if selected_company in stock_keys else 0,
+        key="comp_a"
+    )
+    custom_a = st.text_input("종목 A 직접 입력 (선택)", "", key="custom_a", placeholder="예: AMD, 005380.KS")
+
 with comp_col2:
     default_b = stock_keys.index('SK하이닉스') if comp_a_name != 'SK하이닉스' and 'SK하이닉스' in stock_keys else stock_keys.index('Micron')
-    comp_b_name = st.selectbox("비교 종목 B", stock_keys, index=default_b, key="comp_b")
+    comp_b_name = st.selectbox(
+        "비교 종목 B (드롭다운)",
+        stock_keys,
+        index=default_b,
+        key="comp_b"
+    )
+    custom_b = st.text_input("종목 B 직접 입력 (선택)", "", key="custom_b", placeholder="예: TSLA, 285A.T")
 
-ticker_a = company_to_symbol[comp_a_name]
-ticker_b = company_to_symbol[comp_b_name]
+# 직접 입력한 값이 있으면 그 티커를 우선 사용, 비어 있으면 드롭다운 선택값 사용
+if custom_a.strip():
+    ticker_a = custom_a.strip().upper()
+    comp_a_name = ticker_a
+else:
+    ticker_a = company_to_symbol[comp_a_name]
+
+if custom_b.strip():
+    ticker_b = custom_b.strip().upper()
+    comp_b_name = ticker_b
+else:
+    ticker_b = company_to_symbol[comp_b_name]
 
 # 두 종목 데이터 불러오기 (위에서 선택한 Start_date 기준)
 df_a = load_data(ticker_a)
