@@ -10,8 +10,9 @@ from prophet.plot import plot_plotly
 from plotly import graph_objs as go
 from plotly.subplots import make_subplots
 
-# 학습 시작일 선택 버튼 (장기 / 중기 / 최근 사이클 비교)
+# 학습 시작일 선택 버튼 (초장기 / 장기 / 중기 / 최근 사이클 비교)
 start_options = {
+    '1998년부터 (닷컴·리만 포함 초장기)': '1998-01-01',
     '2016년부터 (장기 10년+)': '2016-01-01',
     '2021년부터 (중기 5년+)': '2021-01-01',
     '2023년부터 (최근 AI·반도체 사이클)': '2023-01-01'
