@@ -1,6 +1,7 @@
 #!/usr/bin/env python
 # coding: utf-8
 
+import numpy as np
 import streamlit as st
 from datetime import date
 import yfinance as yf
@@ -200,10 +201,10 @@ def plot_raw_data():
 
 plot_raw_data()
 
-# 4. Prophet 예측 모델 학습 (1차원 변환 적용)
+# 4. Prophet 예측 모델 학습 (로그 변환으로 복리/비율 기준 학습)
 df_train = pd.DataFrame({
     "ds": pd.to_datetime(data['Date'].values.ravel()),
-    "y": pd.to_numeric(data['Close'].values.ravel(), errors='coerce')
+    "y": np.log(pd.to_numeric(data['Close'].values.ravel(), errors='coerce'))  # 로그 변환
 }).dropna()
 
 m = Prophet()
@@ -211,6 +212,11 @@ m.fit(df_train)
 
 future = m.make_future_dataframe(periods=period)
 forecast = m.predict(future)
+
+# 예측값과 실제값을 다시 원래 주가 단위로 복원
+for col in ['yhat', 'yhat_lower', 'yhat_upper']:
+    forecast[col] = np.exp(forecast[col])
+m.history['y'] = np.exp(m.history['y'])
 
 st.subheader('Forecast data')
 st.write(forecast.tail())
