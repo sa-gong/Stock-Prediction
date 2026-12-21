@@ -217,6 +217,7 @@ st.write(forecast.tail())
 
 def plot_forecast_data():
     st.write(f'Forecast plot for {n_years} years')
+    use_log_forecast = st.checkbox("예측 추세선 로그 스케일(Log)로 보기", value=False)
     fig1 = plot_plotly(m, forecast)
     
     # 실제 주가 점(검은색)을 PC/모바일 다크모드 모두 잘 보이는 주황색으로 변경
@@ -224,6 +225,12 @@ def plot_forecast_data():
         if trace.name == 'Actual':
             trace.marker.color = '#ff9800'
             trace.marker.size = 3  # 모바일에서 뭉개지지 않게 점 크기 살짝 조절
+            
+    # 체크박스 상태에 따라 Y축을 log / linear 자동 전환
+    fig1.update_yaxes(
+        type="log" if use_log_forecast else "linear",
+        title_text="주가 (Log)" if use_log_forecast else "주가"
+    )
             
     st.plotly_chart(fig1)
 
