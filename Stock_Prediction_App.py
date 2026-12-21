@@ -210,6 +210,13 @@ st.write(forecast.tail())
 def plot_forecast_data():
     st.write(f'Forecast plot for {n_years} years')
     fig1 = plot_plotly(m, forecast)
+    
+    # 실제 주가 점(검은색)을 PC/모바일 다크모드 모두 잘 보이는 주황색으로 변경
+    for trace in fig1.data:
+        if trace.name == 'Actual':
+            trace.marker.color = '#ff9800'
+            trace.marker.size = 3  # 모바일에서 뭉개지지 않게 점 크기 살짝 조절
+            
     st.plotly_chart(fig1)
 
 plot_forecast_data()
