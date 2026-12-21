@@ -147,6 +147,9 @@ rs = avg_gain / avg_loss
 data['RSI14'] = 100 - (100 / (1 + rs))
 
 def plot_raw_data():
+    # 주가 Y축 로그 스케일 전환 체크박스
+    use_log = st.checkbox("주가 차트 로그 스케일(Log)로 보기 (초장기 파동 비교용)", value=False)
+
     # 3단 차트 생성 (위: 주가 55%, 중간: 거래량 22%, 아래: RSI 23%)
     fig = make_subplots(
         rows=3, cols=1,
@@ -184,7 +187,12 @@ def plot_raw_data():
         xaxis3_rangeslider_visible=True,
         legend=dict(orientation="h", yanchor="bottom", y=1.04, xanchor="right", x=1)
     )
-    fig.update_yaxes(title_text="주가", row=1, col=1)
+    # 체크박스 상태에 따라 1단(주가) Y축만 log / linear 자동 전환
+    fig.update_yaxes(
+        title_text="주가 (Log)" if use_log else "주가",
+        type="log" if use_log else "linear",
+        row=1, col=1
+    )
     fig.update_yaxes(title_text="거래량", row=2, col=1)
     fig.update_yaxes(title_text="RSI", range=[0, 100], row=3, col=1)
 
