@@ -220,11 +220,14 @@ def plot_forecast_data():
     use_log_forecast = st.checkbox("예측 추세선 로그 스케일(Log)로 보기", value=False)
     fig1 = plot_plotly(m, forecast)
     
-    # 실제 주가 점(검은색)을 PC/모바일 다크모드 모두 잘 보이는 주황색으로 변경
     for trace in fig1.data:
+        # 실제 주가 점(검은색)을 PC/모바일 다크모드 모두 잘 보이는 주황색으로 변경
         if trace.name == 'Actual':
             trace.marker.color = '#ff9800'
-            trace.marker.size = 3  # 모바일에서 뭉개지지 않게 점 크기 살짝 조절
+            trace.marker.size = 3
+        # 로그 스케일 선택 시 위아래 오차 범위(하늘색 음영) 숨김
+        elif use_log_forecast and trace.name in ['Upper bound', 'Lower bound']:
+            trace.visible = False
             
     # 체크박스 상태에 따라 Y축을 log / linear 자동 전환
     fig1.update_yaxes(
