@@ -147,9 +147,18 @@ avg_loss = loss.ewm(com=13, min_periods=14).mean()
 rs = avg_gain / avg_loss
 data['RSI14'] = 100 - (100 / (1 + rs))
 
+# 볼린저 밴드 계산 (20일선 기준 ±2 표준편차)
+data['BB_STD'] = data['Close'].rolling(window=20).std()
+data['BB_Upper'] = data['MA20'] + (data['BB_STD'] * 2)
+data['BB_Lower'] = data['MA20'] - (data['BB_STD'] * 2)
+
 def plot_raw_data():
-    # 주가 Y축 로그 스케일 전환 체크박스
-    use_log = st.checkbox("주가 차트 로그 스케일(Log)로 보기 (초장기 파동 비교용)", value=False)
+    # 체크박스 2개를 나란히 배치 (모바일/PC 모두 깔끔)
+    cb1, cb2 = st.columns(2)
+    with cb1:
+        use_log = st.checkbox("주가 차트 로그 스케일(Log)로 보기", value=False)
+    with cb2:
+        show_bb = st.checkbox("볼린저 밴드 표시 (20일, ±2σ)", value=False)
 
     # 3단 차트 생성 (위: 주가 55%, 중간: 거래량 22%, 아래: RSI 23%)
     fig = make_subplots(
@@ -171,6 +180,18 @@ def plot_raw_data():
     fig.add_trace(go.Scatter(x=data['Date'], y=data['MA120'], name="120일선", line=dict(color='#d62728', width=1.3)), row=1, col=1)
     fig.add_trace(go.Scatter(x=data['Date'], y=data['MA200'], name="200일선", line=dict(color='#9467bd', width=1.5)), row=1, col=1)
 
+    # 볼린저 밴드 (체크 시에만 상단/하단 선 + 반투명 음영 표시)
+    if show_bb:
+        fig.add_trace(go.Scatter(
+            x=data['Date'], y=data['BB_Upper'], name="BB 상단",
+            line=dict(color='rgba(150, 150, 150, 0.8)', width=1, dash='dot')
+        ), row=1, col=1)
+        fig.add_trace(go.Scatter(
+            x=data['Date'], y=data['BB_Lower'], name="BB 하단",
+            line=dict(color='rgba(150, 150, 150, 0.8)', width=1, dash='dot'),
+            fill='tonexty', fillcolor='rgba(150, 150, 150, 0.15)'
+        ), row=1, col=1)
+
     # [2단: 중간] 거래량 막대그래프 (미국식: 상승=녹색 / 하락=빨강) + 하늘색 20일 평균선
     colors = ['#26a69a' if close >= open_ else '#ef5350' for close, open_ in zip(data['Close'], data['Open'])]
     fig.add_trace(go.Bar(x=data['Date'], y=data['Volume'], name="거래량", marker_color=colors, showlegend=False), row=2, col=1)
@@ -178,8 +199,8 @@ def plot_raw_data():
 
     # [3단: 아래쪽] RSI (14일) 선 및 과매수(70)/과매도(30) 기준선
     fig.add_trace(go.Scatter(x=data['Date'], y=data['RSI14'], name="RSI(14)", line=dict(color='#ab47bc', width=1.6)), row=3, col=1)
-    fig.add_hline(y=70, line_dash="dash", line_color="#ef5350", line_width=1.2, row=3, col=1)  # 과매수 기준선 (빨강 점선)
-    fig.add_hline(y=30, line_dash="dash", line_color="#26a69a", line_width=1.2, row=3, col=1)  # 과매도 기준선 (녹색 점선)
+    fig.add_hline(y=70, line_dash="dash", line_color="#ef5350", line_width=1.2, row=3, col=1)
+    fig.add_hline(y=30, line_dash="dash", line_color="#26a69a", line_width=1.2, row=3, col=1)
 
     fig.update_layout(
         height=780,
@@ -188,7 +209,6 @@ def plot_raw_data():
         xaxis3_rangeslider_visible=True,
         legend=dict(orientation="h", yanchor="bottom", y=1.04, xanchor="right", x=1)
     )
-    # 체크박스 상태에 따라 1단(주가) Y축만 log / linear 자동 전환
     fig.update_yaxes(
         title_text="주가 (Log)" if use_log else "주가",
         type="log" if use_log else "linear",
