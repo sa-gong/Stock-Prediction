@@ -237,6 +237,41 @@ def plot_raw_data():
     st.plotly_chart(fig)
 
 plot_raw_data()
+# --- MDD (최대 낙폭) 계산 및 시각화 ---
+st.subheader('MDD (최대 낙폭: 전고점 대비 하락률)')
+
+# 누적 최고가 및 낙폭(%) 계산
+data['Cum_Max'] = data['Close'].cummax()
+data['Drawdown'] = (data['Close'] / data['Cum_Max'] - 1) * 100
+
+max_mdd = data['Drawdown'].min()
+max_mdd_date = data.loc[data['Drawdown'].idxmin(), 'Date'].strftime('%Y-%m-%d')
+curr_dd = data['Drawdown'].iloc[-1]
+
+# 핵심 수치 카드 표시
+mdd_col1, mdd_col2 = st.columns(2)
+mdd_col1.metric("기간 내 최대 낙폭 (MDD)", f"{max_mdd:.2f}%", f"최저점: {max_mdd_date}")
+mdd_col2.metric("현재 전고점 대비", f"{curr_dd:.2f}%")
+
+# MDD 그래프 (0% 기준선 아래로 붉은색 음영)
+fig_mdd = go.Figure()
+fig_mdd.add_trace(go.Scatter(
+    x=data['Date'],
+    y=data['Drawdown'],
+    mode='lines',
+    name='Drawdown (%)',
+    line=dict(color='#ef5350', width=1.4),
+    fill='tozeroy',
+    fillcolor='rgba(239, 83, 80, 0.25)'
+))
+fig_mdd.update_layout(
+    height=300,
+    yaxis_title="하락률 (%)",
+    hovermode="x unified",
+    margin=dict(t=20, b=20)
+)
+fig_mdd.update_yaxes(range=[min(max_mdd * 1.1, -5), 2])  # 0% 선이 잘 보이도록 여백 설정
+st.plotly_chart(fig_mdd, use_container_width=True)
 
 # 4. Prophet 예측 모델 학습 (로그 변환으로 복리/비율 기준 학습)
 df_train = pd.DataFrame({
@@ -465,6 +500,33 @@ if not df_a.empty and not df_b.empty:
             legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1)
         )
         st.plotly_chart(fig_comp)
+        # --- 두 종목 MDD(최대 낙폭) 비교 차트 ---
+        merged['DD_A'] = (merged['Close_A'] / merged['Close_A'].cummax() - 1) * 100
+        merged['DD_B'] = (merged['Close_B'] / merged['Close_B'].cummax() - 1) * 100
+
+        fig_mdd_cmp = go.Figure()
+        fig_mdd_cmp.add_trace(go.Scatter(
+            x=merged['Date'], y=merged['DD_A'],
+            mode='lines', name=f'{comp_a_name} MDD',
+            line=dict(color='#ff9800', width=1.5)
+        ))
+        fig_mdd_cmp.add_trace(go.Scatter(
+            x=merged['Date'], y=merged['DD_B'],
+            mode='lines', name=f'{comp_b_name} MDD',
+            line=dict(color='#00bcd4', width=1.5)
+        ))
+        fig_mdd_cmp.update_layout(
+            title_text=f"{comp_a_name} vs {comp_b_name} 최대 낙폭(MDD) 비교",
+            height=320,
+            yaxis_title="하락률 (%)",
+            hovermode="x unified",
+            legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1)
+        )
+        st.plotly_chart(fig_mdd_cmp, use_container_width=True)
+    else:
+        st.warning("두 종목의 공통 거래일 데이터가 없습니다.")
+else:
+    st.warning("비교할 종목 데이터를 불러올 수 없습니다.")
     else:
         st.warning("두 종목의 공통 거래일 데이터가 없습니다.")
 else:
