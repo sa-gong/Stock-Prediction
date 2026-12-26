@@ -152,6 +152,13 @@ data['BB_STD'] = data['Close'].rolling(window=20).std()
 data['BB_Upper'] = data['MA20'] + (data['BB_STD'] * 2)
 data['BB_Lower'] = data['MA20'] - (data['BB_STD'] * 2)
 
+# MACD 계산 (12일 EMA - 26일 EMA, 시그널 9일 EMA)
+data['EMA12'] = data['Close'].ewm(span=12, adjust=False).mean()
+data['EMA26'] = data['Close'].ewm(span=26, adjust=False).mean()
+data['MACD'] = data['EMA12'] - data['EMA26']
+data['MACD_Signal'] = data['MACD'].ewm(span=9, adjust=False).mean()
+data['MACD_Hist'] = data['MACD'] - data['MACD_Signal']
+
 def plot_raw_data():
     # 체크박스 2개를 나란히 배치 (모바일/PC 모두 깔끔)
     cb1, cb2 = st.columns(2)
@@ -160,16 +167,17 @@ def plot_raw_data():
     with cb2:
         show_bb = st.checkbox("볼린저 밴드 표시 (20일, ±2σ)", value=False)
 
-    # 3단 차트 생성 (위: 주가 55%, 중간: 거래량 22%, 아래: RSI 23%)
+    # 4단 차트 생성 (주가 45%, 거래량 17%, RSI 18%, MACD 20%)
     fig = make_subplots(
-        rows=3, cols=1,
+        rows=4, cols=1,
         shared_xaxes=True,
-        vertical_spacing=0.05,
-        row_heights=[0.55, 0.22, 0.23],
+        vertical_spacing=0.045,
+        row_heights=[0.45, 0.17, 0.18, 0.20],
         subplot_titles=(
             "주가 및 이동평균선 (20·50·120·200일)",
             "거래량 및 20일 평균선",
-            "RSI (14일) - 과매수(70) / 과매도(30)"
+            "RSI (14일) - 과매수(70) / 과매도(30)",
+            "MACD (12·26·9) - 추세 전환 및 모멘텀"
         )
     )
 
@@ -192,22 +200,30 @@ def plot_raw_data():
             fill='tonexty', fillcolor='rgba(150, 150, 150, 0.15)'
         ), row=1, col=1)
 
-    # [2단: 중간] 거래량 막대그래프 (미국식: 상승=녹색 / 하락=빨강) + 하늘색 20일 평균선
+    # [2단: 거래량] 막대그래프 (미국식: 상승=녹색 / 하락=빨강) + 하늘색 20일 평균선
     colors = ['#26a69a' if close >= open_ else '#ef5350' for close, open_ in zip(data['Close'], data['Open'])]
     fig.add_trace(go.Bar(x=data['Date'], y=data['Volume'], name="거래량", marker_color=colors, showlegend=False), row=2, col=1)
     fig.add_trace(go.Scatter(x=data['Date'], y=data['Vol_MA20'], name="거래량 20일선", line=dict(color='#00e5ff', width=1.8)), row=2, col=1)
 
-    # [3단: 아래쪽] RSI (14일) 선 및 과매수(70)/과매도(30) 기준선
+    # [3단: RSI (14일)] 선 및 과매수(70)/과매도(30) 기준선
     fig.add_trace(go.Scatter(x=data['Date'], y=data['RSI14'], name="RSI(14)", line=dict(color='#ab47bc', width=1.6)), row=3, col=1)
     fig.add_hline(y=70, line_dash="dash", line_color="#ef5350", line_width=1.2, row=3, col=1)
     fig.add_hline(y=30, line_dash="dash", line_color="#26a69a", line_width=1.2, row=3, col=1)
 
+    # [4단: MACD (12, 26, 9)] 히스토그램 + MACD선 + 시그널선
+    hist_colors = ['#26a69a' if val >= 0 else '#ef5350' for val in data['MACD_Hist']]
+    fig.add_trace(go.Bar(x=data['Date'], y=data['MACD_Hist'], name="MACD Hist", marker_color=hist_colors, showlegend=False), row=4, col=1)
+    fig.add_trace(go.Scatter(x=data['Date'], y=data['MACD'], name="MACD(12,26)", line=dict(color='#00bcd4', width=1.5)), row=4, col=1)
+    fig.add_trace(go.Scatter(x=data['Date'], y=data['MACD_Signal'], name="Signal(9)", line=dict(color='#ff9800', width=1.4)), row=4, col=1)
+    fig.add_hline(y=0, line_dash="dash", line_color="gray", line_width=1, row=4, col=1)
+
     fig.update_layout(
-        height=780,
+        height=980,
         xaxis_rangeslider_visible=False,
         xaxis2_rangeslider_visible=False,
-        xaxis3_rangeslider_visible=True,
-        legend=dict(orientation="h", yanchor="bottom", y=1.04, xanchor="right", x=1)
+        xaxis3_rangeslider_visible=False,
+        xaxis4_rangeslider_visible=True,  # 하단 기간 조절 슬라이더를 맨 아래(4단)로 이동
+        legend=dict(orientation="h", yanchor="bottom", y=1.03, xanchor="right", x=1)
     )
     fig.update_yaxes(
         title_text="주가 (Log)" if use_log else "주가",
@@ -216,6 +232,7 @@ def plot_raw_data():
     )
     fig.update_yaxes(title_text="거래량", row=2, col=1)
     fig.update_yaxes(title_text="RSI", range=[0, 100], row=3, col=1)
+    fig.update_yaxes(title_text="MACD", row=4, col=1)
 
     st.plotly_chart(fig)
 
