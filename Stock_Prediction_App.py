@@ -58,7 +58,7 @@ period = n_years * 365
 # 3. 주가 데이터 불러오기 (캐싱 적용으로 로딩 속도 개선 - 1시간 유지)
 @st.cache_data(ttl=3600)
 def load_data(ticker, start_date, end_date):
-    data = yf.download(ticker, start_date, end_date), auto_adjust=False
+    data = yf.download(ticker, start_date, end_date, auto_adjust=False)
     if isinstance(data.columns, pd.MultiIndex):
         data.columns = data.columns.get_level_values(0)
     data.reset_index(inplace=True)
