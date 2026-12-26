@@ -161,12 +161,14 @@ data['MACD_Signal'] = data['MACD'].ewm(span=9, adjust=False).mean()
 data['MACD_Hist'] = data['MACD'] - data['MACD_Signal']
 
 def plot_raw_data():
-    # 체크박스 2개를 나란히 배치 (모바일/PC 모두 깔끔)
-    cb1, cb2 = st.columns(2)
+    # 체크박스 3개를 나란히 배치 (모바일/PC 모두 깔끔)
+    cb1, cb2, cb3 = st.columns(3)
     with cb1:
         use_log = st.checkbox("주가 차트 로그 스케일(Log)로 보기", value=False)
     with cb2:
         show_bb = st.checkbox("볼린저 밴드 표시 (20일, ±2σ)", value=False)
+    with cb3:
+        zoom_vol = st.checkbox("거래량 하단(1/3) 확대", value=False)
 
     # 4단 차트 생성 (주가 45%, 거래량 17%, RSI 18%, MACD 20%)
     fig = make_subplots(
@@ -231,7 +233,14 @@ def plot_raw_data():
         type="log" if use_log else "linear",
         row=1, col=1
     )
-    fig.update_yaxes(title_text="거래량", row=2, col=1)
+
+    # 체크 시 현재 종목 최대 거래량의 하단 1/3 구간만 확대, 해제 시 전체 자동 맞춤
+    if zoom_vol:
+        vol_max = float(data['Volume'].max())
+        fig.update_yaxes(title_text="거래량 (하단 1/3 확대)", range=[0, vol_max / 3], row=2, col=1)
+    else:
+        fig.update_yaxes(title_text="거래량", autorange=True, row=2, col=1)
+
     fig.update_yaxes(title_text="RSI", range=[0, 100], row=3, col=1)
     fig.update_yaxes(title_text="MACD", row=4, col=1)
 
