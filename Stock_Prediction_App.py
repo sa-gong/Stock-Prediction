@@ -274,6 +274,34 @@ fig_mdd.update_layout(
 fig_mdd.update_yaxes(range=[min(max_mdd * 1.1, -5), 2])  # 0% 선이 잘 보이도록 여백 설정
 st.plotly_chart(fig_mdd, use_container_width=True)
 
+# --- OBV (On-Balance Volume: 매집/분산 누적 거래량) ---
+st.subheader('OBV (누적 거래량: 세력 매집/이탈 추세)')
+
+# OBV 계산 (상승일 +거래량, 하락일 -거래량, 보합 0)
+obv_direction = np.sign(data['Close'].diff()).fillna(0)
+data['OBV'] = (obv_direction * data['Volume']).cumsum()
+data['OBV_MA20'] = data['OBV'].rolling(window=20).mean()
+
+fig_obv = go.Figure()
+fig_obv.add_trace(go.Scatter(
+    x=data['Date'], y=data['OBV'],
+    mode='lines', name='OBV',
+    line=dict(color='#00e5ff', width=1.6)
+))
+fig_obv.add_trace(go.Scatter(
+    x=data['Date'], y=data['OBV_MA20'],
+    mode='lines', name='OBV 20일선',
+    line=dict(color='#ff9800', width=1.3, dash='dot')
+))
+fig_obv.update_layout(
+    height=300,
+    yaxis_title="누적 거래량 (OBV)",
+    hovermode="x unified",
+    margin=dict(t=20, b=20),
+    legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1)
+)
+st.plotly_chart(fig_obv, use_container_width=True)
+
 # 4. Prophet 예측 모델 학습 (로그 변환으로 복리/비율 기준 학습)
 df_train = pd.DataFrame({
     "ds": pd.to_datetime(data['Date'].values.ravel()),
@@ -525,33 +553,6 @@ if not df_a.empty and not df_b.empty:
             legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1)
         )
         st.plotly_chart(fig_mdd_cmp, use_container_width=True)
-# --- OBV (On-Balance Volume: 매집/분산 누적 거래량) ---
-st.subheader('OBV (누적 거래량: 세력 매집/이탈 추세)')
-
-# OBV 계산 (상승일 +거래량, 하락일 -거래량, 보합 0)
-obv_direction = np.sign(data['Close'].diff()).fillna(0)
-data['OBV'] = (obv_direction * data['Volume']).cumsum()
-data['OBV_MA20'] = data['OBV'].rolling(window=20).mean()
-
-fig_obv = go.Figure()
-fig_obv.add_trace(go.Scatter(
-    x=data['Date'], y=data['OBV'],
-    mode='lines', name='OBV',
-    line=dict(color='#00e5ff', width=1.6)
-))
-fig_obv.add_trace(go.Scatter(
-    x=data['Date'], y=data['OBV_MA20'],
-    mode='lines', name='OBV 20일선',
-    line=dict(color='#ff9800', width=1.3, dash='dot')
-))
-fig_obv.update_layout(
-    height=300,
-    yaxis_title="누적 거래량 (OBV)",
-    hovermode="x unified",
-    margin=dict(t=20, b=20),
-    legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1)
-)
-st.plotly_chart(fig_obv, use_container_width=True)        
     else:
         st.warning("두 종목의 공통 거래일 데이터가 없습니다.")
 else:
