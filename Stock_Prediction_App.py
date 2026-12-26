@@ -237,6 +237,7 @@ def plot_raw_data():
     st.plotly_chart(fig)
 
 plot_raw_data()
+
 # --- MDD (최대 낙폭) 계산 및 시각화 ---
 st.subheader('MDD (최대 낙폭: 전고점 대비 하락률)')
 
@@ -500,6 +501,7 @@ if not df_a.empty and not df_b.empty:
             legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1)
         )
         st.plotly_chart(fig_comp)
+
         # --- 두 종목 MDD(최대 낙폭) 비교 차트 ---
         merged['DD_A'] = (merged['Close_A'] / merged['Close_A'].cummax() - 1) * 100
         merged['DD_B'] = (merged['Close_B'] / merged['Close_B'].cummax() - 1) * 100
@@ -527,10 +529,6 @@ if not df_a.empty and not df_b.empty:
         st.warning("두 종목의 공통 거래일 데이터가 없습니다.")
 else:
     st.warning("비교할 종목 데이터를 불러올 수 없습니다.")
-    else:
-        st.warning("두 종목의 공통 거래일 데이터가 없습니다.")
-else:
-    st.warning("비교할 종목 데이터를 불러올 수 없습니다.")
 # ------------------------------------------------------------------
 
 # 사용 안내
@@ -538,5 +536,3 @@ st.subheader('Instructions')
 st.write("1. 드롭다운에서 한국/미국 종목을 선택하거나, 직접 입력칸에 티커를 입력하세요.")
 st.write("2. 슬라이더를 조절해 향후 1~4년의 예상 주가 추세를 확인할 수 있습니다.")
 st.write("3. 한국 주식 직접 입력 시 코스피는 '.KS', 코스닥은 '.KQ'를 붙여야 합니다.")
-
-
